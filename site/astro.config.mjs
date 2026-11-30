@@ -44,6 +44,7 @@ export default defineConfig({
       ],
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/ZerosAndOnesLLC/ezTerm' },
+        { icon: 'discord', label: 'Discord', href: 'https://discord.gg/VXCQvUSk4Q' },
       ],
       sidebar: [
         {
