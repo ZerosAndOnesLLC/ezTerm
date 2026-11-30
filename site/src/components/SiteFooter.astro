@@ -1,6 +1,7 @@
 ---
 // site/src/components/SiteFooter.astro
 const REPO = 'https://github.com/ZerosAndOnesLLC/ezTerm';
+const DISCORD = 'https://discord.gg/VXCQvUSk4Q';
 ---
 <footer class="border-t border-site-border mt-12">
   <div class="max-w-5xl mx-auto px-6 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-sm text-site-fg-muted">
@@ -11,6 +12,7 @@ const REPO = 'https://github.com/ZerosAndOnesLLC/ezTerm';
     <nav class="flex flex-wrap gap-5">
       <a href={REPO} class="hover:text-site-accent transition">GitHub</a>
       <a href={`${REPO}/issues`} class="hover:text-site-accent transition">Issues</a>
+      <a href={DISCORD} class="hover:text-site-accent transition">Discord</a>
       <a href={`${REPO}/blob/main/SECURITY.md`} class="hover:text-site-accent transition">Security</a>
       <a href="/privacy/" class="hover:text-site-accent transition">Privacy</a>
       <a href="/code-signing-policy/" class="hover:text-site-accent transition">Code Signing</a>

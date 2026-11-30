@@ -1630,7 +1630,7 @@ dependencies = [
 
 [[package]]
 name = "ezterm"
-version = "1.16.3"
+version = "1.16.4"
 dependencies = [
  "argon2",
  "base64 0.23.1",
