@@ -1,5 +1,7 @@
 # ezTerm
 
+[![Discord](https://img.shields.io/badge/chat-Discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/VXCQvUSk4Q)
+
 A free, open-source Windows SSH client with a MobaXterm-style session manager,
 encrypted credential vault, xterm-compatible terminal, SFTP side-pane, WSL and
 local-shell tabs, and X11 forwarding.
@@ -256,6 +258,12 @@ ezTerm/
   unsigned package submitted to the Microsoft Store. See
   [docs/RELEASING.md](docs/RELEASING.md) and
   [docs/MICROSOFT_STORE.md](docs/MICROSOFT_STORE.md).
+
+## Community
+
+Questions, ideas, or want to show what you're running ezTerm on? Join the
+[Zeros and Ones Discord](https://discord.gg/VXCQvUSk4Q). Pick ezTerm during onboarding to get the #ezterm channel, or ask in the #help forum.
+Bugs and feature requests go in [GitHub issues](https://github.com/ZerosAndOnesLLC/ezTerm/issues). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## Licence
 
