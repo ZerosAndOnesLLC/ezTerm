@@ -400,9 +400,16 @@ jobs:
           # looks up first based on the binary's __TAURI_BUNDLE_TYPE
           # constant. The bare linux-{arch} fallbacks come first within
           # each arch block, matching the spec's sample manifest order.
+          # Windows needs the per-installer keys too: an MSI install looks
+          # up windows-x86_64-msi first, and without it fell back to the
+          # bare key (the per-user NSIS setup.exe), leaving the
+          # per-machine Program Files copy behind next to a second
+          # %LOCALAPPDATA% install.
           platforms='{}'
           for pair in \
             "windows-x86_64:*-setup.exe" \
+            "windows-x86_64-nsis:*-setup.exe" \
+            "windows-x86_64-msi:*_x64_en-US.msi" \
             "linux-x86_64:*_amd64.AppImage" \
             "linux-x86_64-appimage:*_amd64.AppImage" \
             "linux-x86_64-deb:*_amd64.deb" \
