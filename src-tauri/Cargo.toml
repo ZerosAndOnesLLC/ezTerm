@@ -50,7 +50,7 @@ portable-pty = "0.9"
 # MinIO, DigitalOcean Spaces, etc.). Narrow feature set — we only need
 # PUT/HEAD/GET on a single object per bucket. Default features bring
 # rustls so we avoid a system OpenSSL dep on Windows.
-rust-s3 = { version = "0.38", default-features = false, features = ["tokio-rustls-tls"] }
+rust-s3 = { version = "0.39", default-features = false, features = ["tokio-rustls-tls"] }
 
 # Used by the in-app VcXsrv installer (see `xserver::install`). Already
 # pulled in transitively by tauri-plugin-updater; listing it directly
