@@ -130,10 +130,41 @@ jobs:
       # `cargo install`) so we can invoke `cargo tauri build` for the
       # platforms that need installer bundles.
       - name: Install Tauri CLI
-        if: matrix.bundles != ''
+        if: matrix.bundles != '' && !(runner.os == 'Windows' && runner.environment == 'self-hosted')
         uses: taiki-e/install-action@v2
         with:
           tool: tauri-cli@2
+
+      # install-action runs under pwsh, which the self-hosted win64 runner
+      # doesn't have. Fetch the newest tauri-cli 2.x release binary with the
+      # built-in Windows PowerShell instead.
+      - name: Install Tauri CLI (self-hosted Windows)
+        if: matrix.bundles != '' && runner.os == 'Windows' && runner.environment == 'self-hosted'
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; 'X-GitHub-Api-Version' = '2022-11-28' }
+          # Assign first: Windows PowerShell doesn't unroll a JSON array
+          # returned straight into a pipeline.
+          $releases = Invoke-RestMethod -Headers $headers -Uri 'https://api.github.com/repos/tauri-apps/tauri/releases?per_page=100'
+          $release = $releases |
+            Where-Object { $_.tag_name -match '^tauri-cli-v2\.\d+\.\d+$' -and -not $_.prerelease } |
+            Sort-Object { [version]($_.tag_name -replace '^tauri-cli-v', '') } -Descending |
+            Select-Object -First 1
+          if (-not $release) { throw 'No tauri-cli 2.x release found' }
+          $asset = $release.assets | Where-Object { $_.name -eq 'cargo-tauri-x86_64-pc-windows-msvc.zip' }
+          if (-not $asset) { throw "No Windows x64 binary in $($release.tag_name)" }
+          $dir = Join-Path $env:RUNNER_TEMP 'tauri-cli'
+          $zip = Join-Path $env:RUNNER_TEMP 'cargo-tauri.zip'
+          Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
+          Invoke-WebRequest -UseBasicParsing -Uri $asset.browser_download_url -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $dir -Force
+          $exe = Get-ChildItem $dir -Recurse -Filter 'cargo-tauri.exe' | Select-Object -First 1
+          if (-not $exe) { throw 'cargo-tauri.exe not found in the archive' }
+          Add-Content -Path $env:GITHUB_PATH -Value $exe.DirectoryName
+          & $exe.FullName --version
 
       - name: Setup Node
         uses: actions/setup-node@v7
