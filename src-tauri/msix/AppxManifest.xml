@@ -19,7 +19,11 @@
     ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>ezTerm</DisplayName>
+    <!-- Store listing name: must exactly match a name reserved in Partner
+         Center (Product management > Manage app names). The name shown on
+         the Start menu, taskbar and tiles comes from VisualElements below
+         and stays "ezTerm". -->
+    <DisplayName>ezTerm - SSH &amp; SFTP Client</DisplayName>
     <PublisherDisplayName>Zeros and Ones LLC</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <Description>Free, open-source SSH client with sessions, SFTP, an encrypted credential vault, and X11 forwarding.</Description>
@@ -37,9 +41,10 @@
 
   <Applications>
     <Application Id="ezTerm" Executable="ezterm.exe" EntryPoint="Windows.FullTrustApplication">
+      <!-- Start menu / taskbar / Alt+Tab name. Keep this short. -->
       <uap:VisualElements
         DisplayName="ezTerm"
-        Description="Free, open-source SSH client"
+        Description="Free, open-source SSH and SFTP client"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">

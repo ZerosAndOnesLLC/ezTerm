@@ -49,13 +49,13 @@ jobs:
           # Tauri bundler's ezTerm_<version>_<arch>… installers.
           - name: windows-x86_64
             asset: windows-x64
-            os: windows-latest
+            os: [self-hosted, Windows, X64]
             target: x86_64-pc-windows-msvc
             bin_name: ezterm.exe
             bundles: "msi nsis"
           - name: linux-x86_64
             asset: linux-amd64
-            os: ubuntu-latest
+            os: [self-hosted, Linux, X64, zo-local]
             target: x86_64-unknown-linux-gnu
             bin_name: ezterm
             bundles: "appimage deb"
@@ -133,23 +133,25 @@ jobs:
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libssl-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            build-essential \
-            curl wget file xz-utils patchelf \
-            fuse libfuse2 desktop-file-utils \
-            minisign
+          # Persistent self-hosted runner: only apt-install what's missing,
+          # so sudo is needed only the first time on a fresh runner.
+          MISSING=""
+          for p in libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev \
+                   build-essential curl wget file xz-utils patchelf \
+                   fuse libfuse2 desktop-file-utils minisign jq; do
+            dpkg -s "$p" >/dev/null 2>&1 || MISSING="$MISSING $p"
+          done
+          if [ -n "$MISSING" ]; then
+            sudo apt-get update
+            sudo apt-get install -y $MISSING
+          fi
 
       - name: Build UI (Next.js static export)
         run: |
           npm --prefix ui ci
           npm --prefix ui run build
 
-      # Windows: pull VcXsrv via Chocolatey (preinstalled on windows-latest)
+      # Windows: pull VcXsrv via Chocolatey (must be installed on the win64 runner)
       # and stage it at `src-tauri/vcxsrv/` so:
       # 1. The Tauri bundler picks it up as a resource (see
       #    `tauri.windows.conf.json`) and ships it inside MSI / NSIS.
@@ -346,7 +348,7 @@ jobs:
   release:
     name: upload to release
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, zo-local]
     timeout-minutes: 15
     permissions:
       contents: write
@@ -510,7 +512,7 @@ jobs:
   prune:
     name: prune old releases
     needs: release
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, zo-local]
     timeout-minutes: 10
     permissions:
       contents: write
