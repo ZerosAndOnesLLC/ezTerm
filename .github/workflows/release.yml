@@ -73,6 +73,17 @@ jobs:
             bundles: "app"
 
     steps:
+      # `shell: bash` resolves `bash` from PATH. On the self-hosted win64
+      # runner C:\Windows\System32\bash.exe (the WSL launcher) comes first,
+      # so put Git Bash ahead of it. GitHub's Windows images already do this.
+      - name: Use Git Bash (self-hosted Windows)
+        if: runner.os == 'Windows' && runner.environment == 'self-hosted'
+        shell: powershell
+        run: |
+          $git = 'C:\Program Files\Git\bin'
+          if (-not (Test-Path (Join-Path $git 'bash.exe'))) { throw "Git Bash not found at $git" }
+          Add-Content -Path $env:GITHUB_PATH -Value $git
+
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
@@ -93,12 +104,16 @@ jobs:
             VER=$(grep -m1 -E '^version\s*=' Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')
           fi
           echo "Bundle version → $VER"
-          tmp=$(mktemp)
-          jq --arg v "$VER" '.version = $v' src-tauri/tauri.conf.json > "$tmp" && mv "$tmp" src-tauri/tauri.conf.json
-          tmp=$(mktemp)
-          jq --arg v "$VER" '.version = $v' ui/package.json > "$tmp" && mv "$tmp" ui/package.json
-          echo "--- tauri.conf.json ---"; jq -r '.version' src-tauri/tauri.conf.json
-          echo "--- ui/package.json  ---"; jq -r '.version' ui/package.json
+          # node rather than jq: node is on every runner, jq isn't on win64.
+          VER="$VER" node -e '
+            const fs = require("fs");
+            for (const f of process.argv.slice(1)) {
+              const j = JSON.parse(fs.readFileSync(f, "utf8"));
+              j.version = process.env.VER;
+              fs.writeFileSync(f, JSON.stringify(j, null, 2) + "\n");
+            }' src-tauri/tauri.conf.json ui/package.json
+          echo "--- tauri.conf.json ---"; node -p 'require("./src-tauri/tauri.conf.json").version'
+          echo "--- ui/package.json  ---"; node -p 'require("./ui/package.json").version'
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -151,7 +166,7 @@ jobs:
           npm --prefix ui ci
           npm --prefix ui run build
 
-      # Windows: pull VcXsrv via Chocolatey (must be installed on the win64 runner)
+      # Windows: use the installed VcXsrv, or pull it via Chocolatey
       # and stage it at `src-tauri/vcxsrv/` so:
       # 1. The Tauri bundler picks it up as a resource (see
       #    `tauri.windows.conf.json`) and ships it inside MSI / NSIS.
@@ -163,9 +178,13 @@ jobs:
       # pulls the signed installer from their own cache.
       - name: Stage VcXsrv for bundling (Windows only)
         if: matrix.name == 'windows-x86_64'
-        shell: pwsh
+        shell: powershell
         run: |
-          choco install vcxsrv -y --no-progress --limit-output
+          # The self-hosted win64 runner has VcXsrv installed already (and no
+          # Chocolatey); GitHub's Windows image has Chocolatey but no VcXsrv.
+          if (-not (Test-Path 'C:\Program Files\VcXsrv\vcxsrv.exe')) {
+            choco install vcxsrv -y --no-progress --limit-output
+          }
           if (-not (Test-Path 'C:\Program Files\VcXsrv\vcxsrv.exe')) {
             Write-Error 'VcXsrv install missing vcxsrv.exe'
             exit 1
@@ -260,7 +279,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VER=$(jq -r '.version' src-tauri/tauri.conf.json)
+          VER=$(node -p 'require("./src-tauri/tauri.conf.json").version')
           PORTABLE="ezTerm_${VER}_${{ matrix.asset }}-portable"
           STAGE="stage/${PORTABLE}"
           mkdir -p "$STAGE"
@@ -302,7 +321,7 @@ jobs:
       # the self-updater at runtime, so the same ezterm.exe goes in here.
       - name: Package MSIX for the Microsoft Store (Windows only)
         if: matrix.name == 'windows-x86_64'
-        shell: pwsh
+        shell: powershell
         run: |
           $ver = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           ./scripts/msix/build-msix.ps1 `
@@ -319,7 +338,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VER=$(jq -r '.version' src-tauri/tauri.conf.json)
+          VER=$(node -p 'require("./src-tauri/tauri.conf.json").version')
           for f in installers/*.app.tar.gz installers/*.app.tar.gz.sig; do
             [ -f "$f" ] || continue
             base=$(basename "$f")
