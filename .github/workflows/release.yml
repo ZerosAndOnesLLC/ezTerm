@@ -49,13 +49,13 @@ jobs:
           # Tauri bundler's ezTerm_<version>_<arch>… installers.
           - name: windows-x86_64
             asset: windows-x64
-            os: [self-hosted, Windows, X64]
+            os: windows-latest
             target: x86_64-pc-windows-msvc
             bin_name: ezterm.exe
             bundles: "msi nsis"
           - name: linux-x86_64
             asset: linux-amd64
-            os: [self-hosted, Linux, X64, zo-local]
+            os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             bin_name: ezterm
             bundles: "appimage deb"
@@ -73,17 +73,6 @@ jobs:
             bundles: "app"
 
     steps:
-      # `shell: bash` resolves `bash` from PATH. On the self-hosted win64
-      # runner C:\Windows\System32\bash.exe (the WSL launcher) comes first,
-      # so put Git Bash ahead of it. GitHub's Windows images already do this.
-      - name: Use Git Bash (self-hosted Windows)
-        if: runner.os == 'Windows' && runner.environment == 'self-hosted'
-        shell: powershell
-        run: |
-          $git = 'C:\Program Files\Git\bin'
-          if (-not (Test-Path (Join-Path $git 'bash.exe'))) { throw "Git Bash not found at $git" }
-          Add-Content -Path $env:GITHUB_PATH -Value $git
-
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
@@ -104,16 +93,12 @@ jobs:
             VER=$(grep -m1 -E '^version\s*=' Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')
           fi
           echo "Bundle version → $VER"
-          # node rather than jq: node is on every runner, jq isn't on win64.
-          VER="$VER" node -e '
-            const fs = require("fs");
-            for (const f of process.argv.slice(1)) {
-              const j = JSON.parse(fs.readFileSync(f, "utf8"));
-              j.version = process.env.VER;
-              fs.writeFileSync(f, JSON.stringify(j, null, 2) + "\n");
-            }' src-tauri/tauri.conf.json ui/package.json
-          echo "--- tauri.conf.json ---"; node -p 'require("./src-tauri/tauri.conf.json").version'
-          echo "--- ui/package.json  ---"; node -p 'require("./ui/package.json").version'
+          tmp=$(mktemp)
+          jq --arg v "$VER" '.version = $v' src-tauri/tauri.conf.json > "$tmp" && mv "$tmp" src-tauri/tauri.conf.json
+          tmp=$(mktemp)
+          jq --arg v "$VER" '.version = $v' ui/package.json > "$tmp" && mv "$tmp" ui/package.json
+          echo "--- tauri.conf.json ---"; jq -r '.version' src-tauri/tauri.conf.json
+          echo "--- ui/package.json  ---"; jq -r '.version' ui/package.json
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -148,25 +133,23 @@ jobs:
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
         run: |
-          # Persistent self-hosted runner: only apt-install what's missing,
-          # so sudo is needed only the first time on a fresh runner.
-          MISSING=""
-          for p in libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev \
-                   build-essential curl wget file xz-utils patchelf \
-                   fuse libfuse2 desktop-file-utils minisign jq; do
-            dpkg -s "$p" >/dev/null 2>&1 || MISSING="$MISSING $p"
-          done
-          if [ -n "$MISSING" ]; then
-            sudo apt-get update
-            sudo apt-get install -y $MISSING
-          fi
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            build-essential \
+            curl wget file xz-utils patchelf \
+            fuse libfuse2 desktop-file-utils \
+            minisign
 
       - name: Build UI (Next.js static export)
         run: |
           npm --prefix ui ci
           npm --prefix ui run build
 
-      # Windows: use the installed VcXsrv, or pull it via Chocolatey
+      # Windows: pull VcXsrv via Chocolatey (preinstalled on windows-latest)
       # and stage it at `src-tauri/vcxsrv/` so:
       # 1. The Tauri bundler picks it up as a resource (see
       #    `tauri.windows.conf.json`) and ships it inside MSI / NSIS.
@@ -178,13 +161,9 @@ jobs:
       # pulls the signed installer from their own cache.
       - name: Stage VcXsrv for bundling (Windows only)
         if: matrix.name == 'windows-x86_64'
-        shell: powershell
+        shell: pwsh
         run: |
-          # The self-hosted win64 runner has VcXsrv installed already (and no
-          # Chocolatey); GitHub's Windows image has Chocolatey but no VcXsrv.
-          if (-not (Test-Path 'C:\Program Files\VcXsrv\vcxsrv.exe')) {
-            choco install vcxsrv -y --no-progress --limit-output
-          }
+          choco install vcxsrv -y --no-progress --limit-output
           if (-not (Test-Path 'C:\Program Files\VcXsrv\vcxsrv.exe')) {
             Write-Error 'VcXsrv install missing vcxsrv.exe'
             exit 1
@@ -279,7 +258,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VER=$(node -p 'require("./src-tauri/tauri.conf.json").version')
+          VER=$(jq -r '.version' src-tauri/tauri.conf.json)
           PORTABLE="ezTerm_${VER}_${{ matrix.asset }}-portable"
           STAGE="stage/${PORTABLE}"
           mkdir -p "$STAGE"
@@ -321,7 +300,7 @@ jobs:
       # the self-updater at runtime, so the same ezterm.exe goes in here.
       - name: Package MSIX for the Microsoft Store (Windows only)
         if: matrix.name == 'windows-x86_64'
-        shell: powershell
+        shell: pwsh
         run: |
           $ver = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           ./scripts/msix/build-msix.ps1 `
@@ -338,7 +317,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VER=$(node -p 'require("./src-tauri/tauri.conf.json").version')
+          VER=$(jq -r '.version' src-tauri/tauri.conf.json)
           for f in installers/*.app.tar.gz installers/*.app.tar.gz.sig; do
             [ -f "$f" ] || continue
             base=$(basename "$f")
@@ -367,7 +346,7 @@ jobs:
   release:
     name: upload to release
     needs: build
-    runs-on: [self-hosted, Linux, X64, zo-local]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
@@ -531,7 +510,7 @@ jobs:
   prune:
     name: prune old releases
     needs: release
-    runs-on: [self-hosted, Linux, X64, zo-local]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
