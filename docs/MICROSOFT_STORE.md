@@ -61,6 +61,18 @@ the manifest must exactly match the values Partner Center shows under
 
 A mismatch makes the package upload fail validation.
 
+### Store name vs. app name
+
+The package carries two display names:
+
+| Manifest | Value | Where it shows |
+|---|---|---|
+| `Properties/DisplayName` | `ezTerm - SSH & SFTP Client` | Store listing title and search results. Must be a name reserved under **Product management → Manage app names**. |
+| `uap:VisualElements/@DisplayName`, `uap:DefaultTile/@ShortName` | `ezTerm` | Start menu, taskbar, Alt+Tab and tiles. |
+
+The longer Store name puts "SSH" and "SFTP" in the title, which Store
+search weights heavily. Keep the app's own name short.
+
 ## Building locally
 
 Needs the Windows 10/11 SDK (it provides `makeappx.exe` and `makepri.exe`).
