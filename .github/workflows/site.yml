@@ -31,25 +31,11 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: [self-hosted, Linux, X64, zo-local]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
-      # gh + jq are used by the MSI bundle and IndexNow steps below.
-      - name: Ensure tools (gh, jq, curl)
-        run: |
-          # Persistent self-hosted runner: only apt-install what's missing,
-          # so sudo is needed only the first time on a fresh runner.
-          MISSING=""
-          for p in gh jq curl; do
-            dpkg -s "$p" >/dev/null 2>&1 || MISSING="$MISSING $p"
-          done
-          if [ -n "$MISSING" ]; then
-            sudo apt-get update
-            sudo apt-get install -y $MISSING
-          fi
 
       - name: Setup Node
         uses: actions/setup-node@v7
