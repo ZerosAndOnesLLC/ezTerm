@@ -39,9 +39,9 @@ host may not have WebKitGTK 4.1 at all. The snap therefore bundles GTK 3,
 WebKitGTK 4.1 and Mesa from Ubuntu 24.04 (`base: core24`):
 
 - **ELF patching.** `enable-patchelf` points every bundled binary's
-  interpreter and RPATH into the snap. Mesa's DRI drivers break when
-  patched, so they're staged unpatched in their own part and found through
-  `LD_LIBRARY_PATH`.
+  interpreter and RPATH into the snap. Mesa's driver code (`dri/` and, since
+  Mesa 25, `libgallium-*.so`) segfaults at startup when patched, so it's
+  staged unpatched in its own part and found through `LD_LIBRARY_PATH`.
 - **WebKit helper processes.** WebKitGTK starts `WebKitWebProcess` and
   `WebKitNetworkProcess` from a directory compiled into the library. Classic
   snaps can't use layouts, so the build rewrites that path in
