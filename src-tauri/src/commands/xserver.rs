@@ -21,7 +21,7 @@ pub async fn xserver_install(state: State<'_, AppState>) -> Result<String> {
     require_unlocked(&state).await?;
     // The Store package always carries VcXsrv, and Store policy bars
     // downloading and running executables from outside the package.
-    if packaging::install_channel().store_managed() {
+    if packaging::install_channel() == packaging::InstallChannel::Store {
         return Err(AppError::Validation(
             "VcXsrv ships inside the Microsoft Store package; reinstall ezTerm from the Store to restore it".into(),
         ));

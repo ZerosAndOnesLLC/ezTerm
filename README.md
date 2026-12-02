@@ -149,6 +149,17 @@ updater is turned off there. See
 [docs/MICROSOFT_STORE.md](docs/MICROSOFT_STORE.md) for how the package is
 built and submitted.
 
+**Linux:** ezTerm is packaged for the **Snap Store** (which Ubuntu's App
+Center installs from) as a classic snap:
+
+```bash
+sudo snap install ezterm --classic
+```
+
+snapd keeps it updated, so the built-in updater is turned off there. See
+[docs/SNAP_STORE.md](docs/SNAP_STORE.md) for how the snap is built and
+published.
+
 Pre-built binaries also live on the
 [Releases](https://github.com/ZerosAndOnesLLC/ezTerm/releases) page — one
 `tar.xz` per platform:
@@ -255,9 +266,11 @@ ezTerm/
   builds the portable archives and installers on GitHub-hosted Windows,
   Linux x64, Linux arm64 and macOS runners and uploads them into that
   release. Windows also produces `ezTerm_<version>_windows-x64.msix`, the
-  unsigned package submitted to the Microsoft Store. See
-  [docs/RELEASING.md](docs/RELEASING.md) and
-  [docs/MICROSOFT_STORE.md](docs/MICROSOFT_STORE.md).
+  unsigned package submitted to the Microsoft Store, and Linux builds the
+  snap and uploads it to the Snap Store's candidate channel. See
+  [docs/RELEASING.md](docs/RELEASING.md),
+  [docs/MICROSOFT_STORE.md](docs/MICROSOFT_STORE.md) and
+  [docs/SNAP_STORE.md](docs/SNAP_STORE.md).
 
 ## Community
 

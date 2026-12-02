@@ -236,6 +236,12 @@ fn build_local_command(program: &str, extra: &str) -> Result<CommandBuilder> {
     };
     let mut c = CommandBuilder::new(&shell);
     c.arg("-i");
+    for (key, value) in crate::snap_env::host_env_changes() {
+        match value {
+            Some(v) => c.env(key, v),
+            None => c.env_remove(key),
+        }
+    }
     let cwd = extra.trim();
     if !cwd.is_empty() {
         c.cwd(cwd);

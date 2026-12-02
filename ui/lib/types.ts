@@ -100,7 +100,9 @@ export type Platform = 'windows' | 'macos' | 'linux' | 'other';
 
 /** How this copy was installed. `store` installs (Microsoft Store MSIX) get
  *  updates from the Store, so the built-in updater is hidden for them. */
-export type InstallChannel = 'store' | 'direct';
+/** `store` = Microsoft Store, `snap` = Snap Store, `direct` = GitHub release
+ *  or dev build. Only `direct` installs update themselves. */
+export type InstallChannel = 'store' | 'snap' | 'direct';
 
 /** A shell the backend found on this host. `display_name` is the
  *  human-readable label (basename on Unix, short id on Windows);

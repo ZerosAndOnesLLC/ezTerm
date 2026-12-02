@@ -1,0 +1,54 @@
+name: snap-promote
+
+# Move a tested snap from the Snap Store's candidate channel to stable.
+# Run by scripts/promote-release.sh when a GitHub pre-release is promoted,
+# or by hand from the Actions tab. Refuses unless every architecture's
+# candidate is exactly the requested version, so a stale or half-uploaded
+# candidate can't reach stable users.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to promote (X.Y.Z), must be in candidate on every arch"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snap-promote
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Check candidate holds the version on every arch
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version must be X.Y.Z"; exit 1; }
+          [ -n "$SNAPCRAFT_STORE_CREDENTIALS" ] || { echo "::error::SNAPCRAFT_STORE_CREDENTIALS is not set"; exit 1; }
+          info=$(curl -fsS -H 'Snap-Device-Series: 16' \
+            'https://api.snapcraft.io/v2/snaps/info/ezterm?fields=version')
+          for arch in amd64 arm64; do
+            got=$(jq -r --arg a "$arch" '
+              .["channel-map"][]
+              | select(.channel.track == "latest" and .channel.risk == "candidate"
+                       and .channel.architecture == $a)
+              | .version' <<<"$info")
+            if [ "$got" != "$VERSION" ]; then
+              echo "::error::$arch candidate is '${got:-none}', expected $VERSION — has the release build finished?"
+              exit 1
+            fi
+            echo "$arch candidate: $got"
+          done
+
+      - name: Install snapcraft
+        run: sudo snap install snapcraft --classic
+
+      - name: Promote candidate to stable
+        run: snapcraft promote ezterm --from-channel latest/candidate --to-channel latest/stable --yes

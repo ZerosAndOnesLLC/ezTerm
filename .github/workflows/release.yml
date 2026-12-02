@@ -11,6 +11,9 @@ name: release
 # tauri-plugin-updater. Updater installer artifacts are minisign-signed
 # when TAURI_SIGNING_PRIVATE_KEY is available as a repo secret.
 # Windows also produces an unsigned MSIX for Microsoft Store submission.
+# Linux also builds the classic snap and uploads it to the Snap Store's
+# candidate channel when SNAPCRAFT_STORE_CREDENTIALS is set; promoting the
+# release (scripts/promote-release.sh) moves it to stable.
 on:
   release:
     types: [published]
@@ -342,6 +345,64 @@ jobs:
           path: installers/
           if-no-files-found: warn
           retention-days: 7
+
+  # Snap Store package (snap/snapcraft.yaml), built natively per arch.
+  # Uploads to the candidate channel, which only testers following
+  # `--candidate` get; scripts/promote-release.sh moves it to stable along
+  # with the GitHub release. Without the store secret the snap is still
+  # built and kept as a workflow artifact.
+  snap:
+    name: snap ${{ matrix.arch }}
+    if: startsWith(github.event.release.tag_name || inputs.tag, 'v')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            os: ubuntu-24.04
+          - arch: arm64
+            os: ubuntu-24.04-arm
+    env:
+      SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      # snapcraft.yaml takes the version from Cargo.toml; scripts/release.sh
+      # refuses to tag unless they match, but a manual re-run could point
+      # at anything, so check rather than publish a mislabelled snap.
+      - name: Check Cargo.toml version matches the tag
+        run: |
+          set -euo pipefail
+          ver=$(grep -m1 -E '^version\s*=' Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')
+          if [ "v$ver" != "$TAG" ]; then
+            echo "::error::Cargo.toml version $ver doesn't match tag $TAG"
+            exit 1
+          fi
+
+      - name: Build snap
+        id: build
+        uses: snapcore/action-build@v1
+
+      - name: Keep snap as a workflow artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: snap-${{ matrix.arch }}
+          path: ${{ steps.build.outputs.snap }}
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload to the Snap Store (candidate)
+        if: env.SNAPCRAFT_STORE_CREDENTIALS != ''
+        uses: snapcore/action-publish@v1
+        with:
+          snap: ${{ steps.build.outputs.snap }}
+          release: candidate
 
   release:
     name: upload to release

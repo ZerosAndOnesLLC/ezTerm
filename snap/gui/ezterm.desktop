@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=ezTerm
+GenericName=SSH & SFTP Client
+Comment=SSH, SFTP and local terminal client with an encrypted credential vault
+Exec=ezterm
+Icon=${SNAP}/meta/gui/icon.png
+Terminal=false
+Categories=Network;RemoteAccess;System;TerminalEmulator;
+Keywords=ssh;sftp;terminal;mobaxterm;remote;
+StartupWMClass=ezterm
