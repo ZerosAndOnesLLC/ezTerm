@@ -2,6 +2,8 @@ use tauri::AppHandle;
 use tauri_plugin_opener::OpenerExt;
 
 use crate::error::{AppError, Result};
+use crate::packaging::{self, InstallChannel};
+use crate::snap_env;
 
 /// Longest URL we hand to the OS. Browsers accept more, but a terminal link
 /// longer than this is far more likely to be garbage than a real address.
@@ -33,10 +35,29 @@ fn validate_web_url(raw: &str) -> Result<reqwest::Url> {
 /// Not gated on `require_unlocked`: it only reads the URL it is given and
 /// exposes no vault data.
 #[tauri::command]
-pub fn open_url(app: AppHandle, url: String) -> Result<()> {
+pub async fn open_url(app: AppHandle, url: String) -> Result<()> {
     let url = validate_web_url(&url)?;
+    if packaging::install_channel() == InstallChannel::Snap {
+        return open_url_from_snap(url.as_str());
+    }
     app.opener()
         .open_url(url.as_str(), None::<&str>)
+        .map_err(|e| AppError::Opener(e.to_string()))
+}
+
+/// The opener plugin hands `xdg-open` ezTerm's own environment, which inside
+/// the snap points at the bundled GTK / WebKitGTK runtime; the host browser
+/// would load those libraries. Start `xdg-open` with the host environment
+/// restored instead. tokio reaps the child once it exits.
+fn open_url_from_snap(url: &str) -> Result<()> {
+    let mut cmd = tokio::process::Command::new("xdg-open");
+    cmd.arg(url)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    snap_env::apply_to(&mut cmd);
+    cmd.spawn()
+        .map(drop)
         .map_err(|e| AppError::Opener(e.to_string()))
 }
 

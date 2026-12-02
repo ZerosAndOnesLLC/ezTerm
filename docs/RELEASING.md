@@ -50,10 +50,12 @@ being offered to users.
    GitHub reports the release as a pre-release, not a draft.
 
    A pre-release still counts as *published*, so the `release` workflow
-   runs: all four build jobs in parallel, then `upload to release` uploads
+   runs: all four build jobs and the two snap jobs in parallel, then `upload to release` uploads
    the archives, installers, `SHA256SUMS` and `latest.json` and swaps in
    the notes file.
-3. **Test** the pre-release builds from its release page.
+3. **Test** the pre-release builds from its release page. The `snap` job
+   uploads the snap to the candidate channel:
+   `sudo snap refresh ezterm --classic --candidate`.
 4. **Promote** it once it's good:
    ```bash
    scripts/promote-release.sh X.Y.Z    # --dry-run to preview
@@ -62,7 +64,9 @@ being offered to users.
    its `latest.json`, `SHA256SUMS` and MSI uploaded, so an empty or
    half-built release can never become latest. Then it runs `gh release
    edit vX.Y.Z --prerelease=false --latest` and `gh workflow run site.yml
-   --ref main`, so `/dl/` serves the new MSI. From this moment the updater
+   --ref main`, so `/dl/` serves the new MSI, and `gh workflow run
+   snap-promote.yml -f version=X.Y.Z`, which moves the snap from the Snap
+   Store's candidate channel to stable. From this moment the updater
    offers it. The site redeploy is manual
    here because `site.yml`'s automatic run fires when the *build* finishes
    (while the release is still a pre-release), and the `github-pages`
@@ -71,6 +75,10 @@ being offered to users.
 5. **Submit to the Microsoft Store.** Download
    `ezTerm_X.Y.Z_windows-x64.msix` from the release and upload it in a new
    Partner Center submission. See [MICROSOFT_STORE.md](MICROSOFT_STORE.md).
+
+   The Snap Store needs no submission step: promotion in step 4 already
+   moved the snap to stable. Check the `snap-promote` run finished. See
+   [SNAP_STORE.md](SNAP_STORE.md).
 
 If testing finds a problem, fix it on `main` and either rebuild the same
 tag (`release` workflow → *Run workflow* with the tag; assets are

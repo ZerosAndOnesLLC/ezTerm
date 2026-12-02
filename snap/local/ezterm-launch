@@ -1,0 +1,52 @@
+#!/bin/sh
+# Classic-snap launcher: point the bundled GTK / WebKitGTK runtime at the
+# files inside this snap.
+#
+# Every variable set here is listed in src-tauri/src/snap_env.rs. The host's
+# original value (if any) is saved as EZTERM_HOST_<VAR> so ezTerm can restore
+# the host environment for local shell tabs and for xdg-open; keep the two
+# lists in sync.
+set -eu
+
+# The WebKitGTK helper path and the pixbuf loader cache are baked to
+# /snap/ezterm at build time, so parallel installs (ezterm_<key>) can't work.
+if [ -n "${SNAP_INSTANCE_KEY:-}" ]; then
+  echo "ezterm: parallel snap instances are not supported; install the snap as \"ezterm\"" >&2
+  exit 1
+fi
+
+case "$(uname -m)" in
+  x86_64) triplet=x86_64-linux-gnu ;;
+  aarch64) triplet=aarch64-linux-gnu ;;
+  *) echo "ezterm: unsupported architecture $(uname -m)" >&2; exit 1 ;;
+esac
+lib="$SNAP/usr/lib/$triplet"
+
+# set_var NAME VALUE: save the host value of NAME, then override it.
+set_var() {
+  if eval "[ -n \"\${$1+x}\" ]"; then
+    eval "export EZTERM_HOST_$1=\"\${$1}\""
+  fi
+  eval "export $1=\"\$2\""
+}
+
+set_var GDK_PIXBUF_MODULE_FILE "$lib/gdk-pixbuf-2.0/2.10.0/loaders.cache"
+set_var GDK_PIXBUF_MODULEDIR "$lib/gdk-pixbuf-2.0/2.10.0/loaders"
+set_var GIO_MODULE_DIR "$lib/gio/modules"
+set_var GSETTINGS_SCHEMA_DIR "$SNAP/usr/share/glib-2.0/schemas"
+set_var GTK_PATH "$lib/gtk-3.0"
+set_var GTK_EXE_PREFIX "$SNAP/usr"
+set_var GTK_DATA_PREFIX "$SNAP/usr"
+set_var LIBGL_DRIVERS_PATH "$lib/dri"
+# Only the Mesa DRI drivers need this (they're staged without ELF patching,
+# see snapcraft.yaml); everything else finds its libraries through RPATH.
+set_var LD_LIBRARY_PATH "$lib"
+set_var __EGL_VENDOR_LIBRARY_DIRS "$SNAP/usr/share/glvnd/egl_vendor.d"
+set_var GST_PLUGIN_SYSTEM_PATH "$lib/gstreamer-1.0"
+set_var GST_PLUGIN_SCANNER "$lib/gstreamer1.0/gstreamer-1.0/gst-plugin-scanner"
+set_var XDG_DATA_DIRS "$SNAP/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+# The bundled Mesa can't use the host GPU driver's DMA-BUF path reliably;
+# shared-memory rendering avoids blank or garbled webviews.
+set_var WEBKIT_DMABUF_RENDERER_FORCE_SHM 1
+
+exec "$SNAP/bin/ezterm" "$@"

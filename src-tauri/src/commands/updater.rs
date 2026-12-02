@@ -6,8 +6,9 @@ use crate::error::{AppError, Result};
 use crate::packaging::{self, InstallChannel};
 use crate::state::AppState;
 
-/// How this copy was installed. The UI hides the self-updater for `store`
-/// installs, where the Microsoft Store delivers updates.
+/// How this copy was installed. The UI hides the self-updater for every
+/// store channel (`store` = Microsoft Store, `snap` = Snap Store), where the
+/// store delivers updates.
 #[tauri::command]
 pub fn install_channel() -> InstallChannel {
     packaging::install_channel()
@@ -16,10 +17,10 @@ pub fn install_channel() -> InstallChannel {
 /// Refuse self-update when the Store owns updates. The UI never offers it in
 /// that case; this guards the command boundary as well.
 fn ensure_self_update_allowed() -> Result<()> {
-    if packaging::install_channel().store_managed() {
-        return Err(AppError::Updater(
-            "updates for this install are delivered by the Microsoft Store".into(),
-        ));
+    if let Some(store) = packaging::install_channel().store_name() {
+        return Err(AppError::Updater(format!(
+            "updates for this install are delivered by {store}"
+        )));
     }
     Ok(())
 }

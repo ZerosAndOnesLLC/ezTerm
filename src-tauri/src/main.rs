@@ -9,6 +9,7 @@ mod local;
 mod log_redacted;
 mod packaging;
 mod sftp;
+mod snap_env;
 mod ssh;
 mod state;
 mod sync;

@@ -7,15 +7,15 @@ import { api } from './tauri';
 
 /** The install channel can't change while the app runs, so the backend is
  *  asked once and the answer shared. A failed probe counts as self-updating;
- *  the backend still refuses self-update for Store installs regardless. */
+ *  the backend still refuses self-update for store installs regardless. */
 let selfUpdatePromise: Promise<boolean> | null = null;
 
 /** True when ezTerm updates itself (GitHub installs). False for Microsoft
- *  Store installs, where the Store delivers updates. */
+ *  Store and Snap Store installs, where the store delivers updates. */
 export function selfUpdateEnabled(): Promise<boolean> {
   selfUpdatePromise ??= api
     .installChannel()
-    .then((c) => c !== 'store')
+    .then((c) => c === 'direct')
     .catch(() => true);
   return selfUpdatePromise;
 }

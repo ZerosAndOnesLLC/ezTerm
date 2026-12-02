@@ -25,8 +25,8 @@ const SECTIONS: { id: SectionId; label: string; icon: typeof Palette }[] = [
  */
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const [section, setSection] = useState<SectionId>('appearance');
-  // Store installs get updates from the Microsoft Store; the updater's
-  // preferences don't apply there.
+  // Store installs (Microsoft Store, Snap Store) get updates from the store;
+  // the updater's preferences don't apply there.
   const selfUpdate = useSelfUpdateEnabled();
   const sections = selfUpdate ? SECTIONS : SECTIONS.filter((s) => s.id !== 'updates');
 
