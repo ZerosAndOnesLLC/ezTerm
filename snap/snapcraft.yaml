@@ -48,15 +48,19 @@ parts:
       - bin/ezterm-launch
 
   mesa-drivers:
-    # Mesa's DRI drivers read their own ELF notes at load time and crash
-    # after snapcraft's ELF patching, so they're staged unpatched in their
-    # own part. They find their libraries through the launcher's
+    # Mesa reads its own build-id ELF note at load time and segfaults (in
+    # dl_iterate_phdr, from driCreateContextAttribs) after snapcraft's ELF
+    # patching, so its driver code is staged unpatched in this part. Since
+    # Mesa 25 that code lives in libgallium-*.so, with only thin stubs left
+    # under dri/. They find their libraries through the launcher's
     # LD_LIBRARY_PATH.
     plugin: nil
     stage-packages:
       - libgl1-mesa-dri
+      - mesa-libgallium
     stage:
       - usr/lib/*/dri
+      - usr/lib/*/libgallium-*.so
 
   ezterm:
     plugin: nil
@@ -104,6 +108,7 @@ parts:
     stage:
       - "*"
       - -usr/lib/*/dri
+      - -usr/lib/*/libgallium-*.so
     override-pull: |
       craftctl default
       version="$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' Cargo.toml | head -n 1)"
