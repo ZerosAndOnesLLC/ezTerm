@@ -72,6 +72,11 @@ being offered to users.
    (while the release is still a pre-release), and the `github-pages`
    environment only accepts deploys from `main`.
 
+   Promotion also fires `discord-release.yml`, which announces the release
+   on Discord (changes since the previous stable release). It needs the
+   `DISCORD_RELEASE_WEBHOOK` repo secret; re-announce by running it manually
+   with the tag.
+
 5. **Submit to the Microsoft Store.** Download
    `ezTerm_X.Y.Z_windows-x64.msix` from the release and upload it in a new
    Partner Center submission. See [MICROSOFT_STORE.md](MICROSOFT_STORE.md).
