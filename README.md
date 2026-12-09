@@ -271,6 +271,11 @@ ezTerm/
   [docs/RELEASING.md](docs/RELEASING.md),
   [docs/MICROSOFT_STORE.md](docs/MICROSOFT_STORE.md) and
   [docs/SNAP_STORE.md](docs/SNAP_STORE.md).
+- **Discord announcement**: promoting a release to stable
+  (`scripts/promote-release.sh`) triggers `discord-release.yml`, which posts
+  the changes since the previous stable release to Discord. Pre-releases
+  aren't announced. The webhook is the `DISCORD_RELEASE_WEBHOOK` repo secret.
+  To re-announce a release, run the workflow manually with its tag.
 
 ## Community
 
